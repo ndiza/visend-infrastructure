@@ -1,0 +1,45 @@
+# Surcharge de développement : backend `runserver` et frontend Vite avec rechargement à chaud.
+# Usage : make dev-up  (= docker compose -f compose.yml -f compose.dev.yml up)
+# Ouvrir http://localhost:5173 (le serveur Vite relaie /api vers le backend).
+
+services:
+  backend:
+    build:
+      context: ../visend-backend
+      target: dev
+    image: visend-backend:dev
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      HOME: /tmp
+    volumes:
+      - ../visend-backend:/app
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  frontend:
+    image: node:26.13.1-alpine
+    build: !reset null
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /app
+    environment:
+      HOME: /tmp
+      VITE_DEV_API_PROXY: http://backend:8000
+    volumes:
+      - ../visend-frontend:/app
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    ports:
+      - "5173:5173"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5173/ || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Le proxy Nginx n'est pas utilisé en développement (Vite joue ce rôle).
+  proxy:
+    profiles: ["full"]

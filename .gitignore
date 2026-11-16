@@ -1,0 +1,12 @@
+# Secrets et environnement
+.env
+.env.*
+!.env.example
+
+# Sauvegardes : données privées, jamais versionnées
+backups/
+
+# Certificats et clés
+*.pem
+*.key
+certs/
