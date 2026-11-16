@@ -32,11 +32,16 @@ services:
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       DJANGO_MEDIA_ROOT: /app/media
+      # Pièces d'identité des vendeurs (DEC-75) : volume privé, jamais monté dans Nginx.
+      DJANGO_PRIVATE_MEDIA_ROOT: /app/private_media
+      # SMS (PD-45) : « console » en local ; la production refuse « console » au démarrage.
+      SMS_BACKEND: ${SMS_BACKEND:-console}
       DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-django-admin/}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - media:/app/media
+      - private_media:/app/private_media
     # edge : joignable par le proxy et accès sortant (prestataires) ; data : accès à la base.
     networks: [edge, data]
     depends_on:
@@ -74,6 +79,7 @@ services:
 volumes:
   pgdata:
   media:
+  private_media:
 
 networks:
   edge: {}

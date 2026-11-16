@@ -6,6 +6,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnement
 
 ### Ajouté
 
+- Volume `private_media` pour les pièces d'identité des vendeurs (DEC-75), monté dans le backend uniquement, jamais dans Nginx.
+- Variable `SMS_BACKEND` (`console` en local ; la production refuse `console`).
 - `compose.yml` : proxy, frontend, backend et PostgreSQL 18, avec healthchecks et réseaux séparés (`edge` et `data` interne).
 - `compose.dev.yml` : backend `runserver` et frontend Vite, avec rechargement à chaud.
 - Proxy Nginx : même origine, en-têtes de sécurité, CSP, limitation de débit sur l'authentification, médias protégés.
