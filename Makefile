@@ -45,7 +45,11 @@ dev-up: ## Mode développement : runserver + Vite (http://localhost:5173)
 dev-down: ## Arrête le mode développement
 	$(DC_DEV) down
 
-createsuperuser: ## Crée un superutilisateur Django (interactif)
+create-admin: ## Crée un administrateur VISEND : make create-admin NAME=identifiant (mot de passe affiché une fois)
+	@test -n "$(NAME)" || (echo "Usage : make create-admin NAME=identifiant" && exit 1)
+	$(DC) exec backend python manage.py create_admin "$(NAME)"
+
+createsuperuser: ## Crée un superutilisateur Django (admin Django seulement, PAS le rôle admin VISEND)
 	$(DC) exec backend python manage.py createsuperuser
 
 backup: ## Sauvegarde la base dans backups/

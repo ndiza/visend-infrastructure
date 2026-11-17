@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnement
 
 ### Ajouté (17/11/2026)
 
+- `make create-admin NAME=identifiant` : crée un administrateur VISEND (rôle admin).
 - `VITE_SUPPORT_WHATSAPP` transmis au build du frontend (`compose.yml`, `.env.example` avec une valeur fictive) : numéro WhatsApp du support (DEC-89).
 
 ### Corrigé
