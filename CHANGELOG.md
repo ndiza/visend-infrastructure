@@ -4,6 +4,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnement
 
 ## [Non publié]
 
+### Ajouté (17/11/2026)
+
+- `VITE_SUPPORT_WHATSAPP` transmis au build du frontend (`compose.yml`, `.env.example` avec une valeur fictive) : numéro WhatsApp du support (DEC-89).
+
+### Corrigé
+
+- Mode développement : l'envoi de la CNI échouait (PermissionError), car le volume `private_media` appartient à l'utilisateur de l'image de production. En dev, les CNI vont dans `visend-backend/private_media/` (ignoré par Git).
+
 ### Ajouté
 
 - Volume `private_media` pour les pièces d'identité des vendeurs (DEC-75), monté dans le backend uniquement, jamais dans Nginx.

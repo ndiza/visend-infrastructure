@@ -12,7 +12,10 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.local
       HOME: /tmp
-    volumes:
+    # !override : sans le volume nommé private_media de la production, qui appartient à
+    # l'utilisateur « app » de l'image et reste illisible pour HOST_UID. En dev, les CNI
+    # vont dans visend-backend/private_media/ (ignoré par Git).
+    volumes: !override
       - ../visend-backend:/app
     command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     healthcheck:

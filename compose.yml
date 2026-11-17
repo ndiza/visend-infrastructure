@@ -52,6 +52,8 @@ services:
   frontend:
     build:
       context: ../visend-frontend
+      args:
+        VITE_SUPPORT_WHATSAPP: ${VITE_SUPPORT_WHATSAPP:-}
     image: visend-frontend:${FRONTEND_IMAGE_TAG:-local}
     networks: [edge]
     restart: unless-stopped
