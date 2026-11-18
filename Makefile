@@ -6,7 +6,7 @@ export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
-.PHONY: help init-env config up migrate start smoke ps logs down dev-up dev-down \
+.PHONY: help import-cities init-env config up migrate start smoke ps logs down dev-up dev-down \
 	createsuperuser backup restore
 
 help: ## Liste les commandes
@@ -48,6 +48,10 @@ dev-down: ## Arrête le mode développement
 create-admin: ## Crée un administrateur VISEND : make create-admin NAME=identifiant (mot de passe affiché une fois)
 	@test -n "$(NAME)" || (echo "Usage : make create-admin NAME=identifiant" && exit 1)
 	$(DC) exec backend python manage.py create_admin "$(NAME)"
+
+import-cities: ## Charge la grille des villes : make import-cities FILE=grille.csv ADMIN=identifiant [ESSAI=1]
+	@test -n "$(FILE)" -a -n "$(ADMIN)" || (echo "Usage : make import-cities FILE=grille.csv ADMIN=identifiant [ESSAI=1]" && exit 1)
+	$(DC) exec -T backend python manage.py import_delivery_cities /dev/stdin --admin "$(ADMIN)" $(if $(ESSAI),--dry-run,) < "$(FILE)"
 
 createsuperuser: ## Crée un superutilisateur Django (admin Django seulement, PAS le rôle admin VISEND)
 	$(DC) exec backend python manage.py createsuperuser
