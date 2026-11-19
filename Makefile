@@ -45,9 +45,9 @@ dev-up: ## Mode développement : runserver + Vite (http://localhost:5173)
 dev-down: ## Arrête le mode développement
 	$(DC_DEV) down
 
-create-admin: ## Crée un administrateur VISEND : make create-admin NAME=identifiant (mot de passe affiché une fois)
-	@test -n "$(NAME)" || (echo "Usage : make create-admin NAME=identifiant" && exit 1)
-	$(DC) exec backend python manage.py create_admin "$(NAME)"
+create-admin: ## Crée un administrateur VISEND : make create-admin NAME=identifiant EMAIL=adresse (mot de passe affiché une fois)
+	@test -n "$(NAME)" -a -n "$(EMAIL)" || (echo "Usage : make create-admin NAME=identifiant EMAIL=adresse" && exit 1)
+	$(DC) exec backend python manage.py create_admin "$(NAME)" --email "$(EMAIL)"
 
 import-cities: ## Charge la grille des villes : make import-cities FILE=grille.csv ADMIN=identifiant [ESSAI=1]
 	@test -n "$(FILE)" -a -n "$(ADMIN)" || (echo "Usage : make import-cities FILE=grille.csv ADMIN=identifiant [ESSAI=1]" && exit 1)
