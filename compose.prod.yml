@@ -1,0 +1,30 @@
+# Production (ADR-0012, PROPOSÉE) : Caddy en façade termine le HTTPS (Let's Encrypt, certificat
+# obtenu et renouvelé automatiquement) et transmet tout au proxy Nginx, qui n'est plus exposé
+# qu'à la machine elle-même (127.0.0.1, pour le test de fumée).
+# Activé sur le serveur par COMPOSE_FILE=compose.yml:compose.prod.yml dans .env.
+services:
+  proxy:
+    ports: !override
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+
+  edge:
+    image: caddy:2.11.9-alpine
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      proxy:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data: # certificats : à conserver (limites de Let's Encrypt)
+  caddy_config:

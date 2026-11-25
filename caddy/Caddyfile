@@ -1,0 +1,15 @@
+# HTTPS de production (ADR-0012). Certificat Let's Encrypt obtenu et renouvelé par Caddy.
+# http:// est redirigé vers https:// automatiquement.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	# Vidéos produits jusqu'à 100 Mo (DEC-40) ; Nginx garde sa propre limite par route.
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy proxy:80
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
