@@ -3,6 +3,9 @@
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
+	# HSTS sur toutes les pages (Django ne l'ajoute qu'aux réponses de l'API). Sans
+	# includeSubDomains : les sous-domaines de campagnes Brevo ne sont pas gérés ici.
+	header Strict-Transport-Security "max-age=31536000"
 	# Vidéos produits jusqu'à 100 Mo (DEC-40) ; Nginx garde sa propre limite par route.
 	request_body {
 		max_size 110MB
