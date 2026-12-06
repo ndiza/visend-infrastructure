@@ -7,7 +7,7 @@ export HOST_GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
 .PHONY: help import-cities init-env config up migrate start smoke ps logs down dev-up dev-down \
-	createsuperuser backup restore
+	createsuperuser backup restore preflight
 
 help: ## Liste les commandes
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -61,3 +61,8 @@ backup: ## Sauvegarde la base dans backups/
 
 restore: ## Restaure une sauvegarde : make restore FILE=backups/xxx.dump (destructif, demande confirmation)
 	./scripts/restore-db.sh "$(FILE)"
+
+preflight: ## Vérification locale unique avant mise en ligne (B9) : verify backend + frontend + tests infra
+	$(MAKE) -C ../visend-backend verify
+	$(MAKE) -C ../visend-frontend verify
+	./tests/run.sh

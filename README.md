@@ -2,7 +2,7 @@
 
 Orchestration Docker Compose de VISEND : proxy Nginx, frontend, backend et PostgreSQL 18. Ce dépôt contient aussi les scripts d'exploitation et la matrice des versions déployées.
 
-> **État :** pile **locale** vérifiée le 16/11/2026. **Aucun environnement de staging ni de production n'existe** : l'hébergeur reste à décider (PD-38).
+> **État :** pile **locale** vérifiée le 16/11/2026. VISEND est en ligne en **production** sur `https://accessdigitalgroupe.com` (serveur Contabo) — voir `../docs/operations/guide-domaine-et-serveur.md`. Aucun environnement de **staging** n'existe.
 
 ## Prérequis
 
@@ -28,7 +28,7 @@ make dev-down
 
 ## Commandes
 
-Toutes ces commandes ont été vérifiées le 16/11/2026.
+Les commandes jusqu'à `make createsuperuser` ont été vérifiées le 16/11/2026. `make backup`, `make restore` et `make preflight` (B3/B9, 06/12/2026) sont couvertes par les 27 tests shell de `tests/run.sh` (`make verify` au vert) ; `make preflight` lui-même n'a pas été rejoué dans cette revue de documentation (il enchaîne les `verify` backend et frontend, plusieurs minutes).
 
 | Commande | Effet |
 |---|---|
@@ -39,8 +39,9 @@ Toutes ces commandes ont été vérifiées le 16/11/2026.
 | `make ps` / `make logs` / `make down` | État / logs / arrêt |
 | `make dev-up` / `make dev-down` | Mode développement (port 5173) |
 | `make createsuperuser` | Crée un superutilisateur Django |
-| `make backup` | Sauvegarde PostgreSQL dans `backups/` (contrôle d'intégrité + SHA-256) |
-| `make restore FILE=…` | Restauration. **Destructive** : il faut saisir le nom de la base pour confirmer |
+| `make backup` | Sauvegarde base + `media/`/`private_media/` dans `backups/` (intégrité, chiffrement si `BACKUP_ENCRYPTION_PASSPHRASE`, rotation, copie distante optionnelle — voir `.env.example`) |
+| `make restore FILE=…` | Restauration base + fichiers. **Destructive** : il faut saisir le nom de la base pour confirmer |
+| `make preflight` | Vérification unique avant mise en ligne : `verify` backend + frontend + `./tests/run.sh` (B9) |
 
 ## Architecture
 
