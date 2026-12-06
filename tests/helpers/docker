@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Faux "docker" utilisé par les tests de backup-db.sh / restore-db.sh.
+# Objectif : isoler la dépendance externe réelle (un vrai conteneur Postgres/backend) pour ne
+# tester que la logique propre aux scripts (fichiers couverts, chiffrement, rotation, copie
+# distante, confirmation de restauration) — pas la justesse d'un vrai pg_dump/pg_restore/tar.
+#
+# Usage simulé :
+#   "docker compose exec -T db sh -c '...'"               (pg_dump / pg_restore --list / POSTGRES_DB)
+#   "docker compose exec -T backend tar czf - -C / app/media app/private_media"  (sauvegarde fichiers)
+#   "docker compose exec -T -u root backend sh -c 'find ... -delete; tar xzf - -C /; chown ...'"
+#   (restauration fichiers ; un "rm -rf /app/media" est volontairement refusé, voir plus bas)
+#   "docker compose stop/start backend"
+#
+# Pour le service "backend", ce faux docker simule les volumes Docker nommés media/private_media
+# en opérant directement sur les dossiers media/ et private_media/ du bac à sable de test (créés
+# par make_sandbox dans test_backup_restore.sh), qui jouent ici le rôle du système de fichiers du
+# conteneur. Ceci est une aide de test (isolation d'une dépendance externe réelle), pas un
+# affaiblissement des assertions : le contenu des archives produites/restaurées est bien celui de
+# vrais fichiers de test, lus/écrits par de vraies commandes tar.
+set -uo pipefail
+
+if [[ "${1:-}" != "compose" ]]; then
+  echo "fake-docker: commande inattendue: $*" >&2
+  exit 99
+fi
+shift
+
+case "${1:-}" in
+  exec)
+    shift
+    # [-T] [-u <user>] <service> <cmd...>, dans un ordre ou un autre.
+    service=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -T) shift ;;
+        -u) shift 2 ;;
+        *) service=$1; shift; break ;;
+      esac
+    done
+    cmd="$*"
+
+    case "$service" in
+      db)
+        case "$cmd" in
+          *pg_dump*)
+            # Un faux "dump" non vide, suffisant pour tester la couverture/chiffrement/rotation.
+            printf 'FAKE-PGDUMP-%s\n' "$(date +%s%N)"
+            ;;
+          *pg_restore*--list*)
+            # Simule un dump toujours restaurable (B3-01/02/03/04/05 non affectés par ce détail).
+            input=$(cat)
+            if [[ -z "$input" ]]; then
+              echo "fake-docker: dump vide" >&2
+              exit 1
+            fi
+            echo "; Archive created at fake"
+            ;;
+          *'echo "$POSTGRES_DB"'*)
+            echo "visend_test_db"
+            ;;
+          *pg_restore*)
+            cat >/dev/null
+            ;;
+          *)
+            echo "fake-docker: commande exec (db) inattendue: $cmd" >&2
+            exit 99
+            ;;
+        esac
+        ;;
+      backend)
+        # /app/media et /app/private_media sont des POINTS DE MONTAGE (volumes Docker nommés) :
+        # un vrai "rm -rf" sur le dossier racine du point de montage échoue ("Device or resource
+        # busy"). Simulé ici pour que tout script qui régresserait vers "rm -rf" (au lieu de
+        # vider le contenu avec "find -mindepth 1 -delete") soit détecté par les tests.
+        if [[ "$cmd" == *'rm -rf /app/media'* || "$cmd" == *'rm -rf /app/private_media'* ]]; then
+          echo "fake-docker: rm: impossible de supprimer '/app/media' : Device or resource busy" >&2
+          exit 1
+        fi
+        case "$cmd" in
+          'tar czf - -C / app/media app/private_media')
+            # Sauvegarde : archive media/ et private_media/ du bac à sable (= volumes du backend).
+            dirs=()
+            [[ -d media ]] && dirs+=(media)
+            [[ -d private_media ]] && dirs+=(private_media)
+            if [[ ${#dirs[@]} -eq 0 ]]; then
+              echo "fake-docker: aucun volume media/private_media à archiver" >&2
+              exit 1
+            fi
+            tar czf - "${dirs[@]}"
+            ;;
+          *'find /app/media /app/private_media -mindepth 1 -delete'*'tar xzf - -C /'*)
+            # Restauration : vide le CONTENU (le point de montage reste), puis extrait.
+            find media private_media -mindepth 1 -delete 2>/dev/null || true
+            tar xzf -
+            ;;
+          *)
+            echo "fake-docker: commande exec (backend) inattendue: $cmd" >&2
+            exit 99
+            ;;
+        esac
+        ;;
+      *)
+        echo "fake-docker: service inattendu: $service" >&2
+        exit 99
+        ;;
+    esac
+    ;;
+  stop|start)
+    shift
+    exit 0
+    ;;
+  *)
+    echo "fake-docker: sous-commande inattendue: $*" >&2
+    exit 99
+    ;;
+esac

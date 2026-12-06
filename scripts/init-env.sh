@@ -17,4 +17,5 @@ while grep -q 'CHANGE_ME_[A-Z_]*' .env; do
   placeholder=$(grep -o 'CHANGE_ME_[A-Z_]*' .env | head -n1)
   sed -i "s/${placeholder}/$(random_value)/" .env
 done
+chmod 600 .env
 echo ".env créé (permissions 600). Il ne doit jamais être versionné."

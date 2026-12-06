@@ -1,0 +1,32 @@
+# Exemple de tâches planifiées du serveur VISEND (B3, B4, I1 — audit du 03/12/2026).
+# Fichier versionné à titre d'exemple : PAS installé automatiquement. Adapter le chemin
+# (/opt/.../visend-infrastructure) puis copier vers /etc/cron.d/visend (chmod 644, root:root),
+# ou l'ajouter au crontab de l'utilisateur d'exploitation.
+#
+# PROPOSITION — NON VALIDÉE : horaires et fréquences provisoires (sauf le rappel d'échéance,
+# 8 h, déjà décrit et non modifié ici — guide §8). Le fondateur doit fixer le RPO/RTO cible des
+# sauvegardes (pending-decisions.md) ; ajuster ensuite BACKUP_RETENTION_COUNT (.env) et les
+# horaires ci-dessous si besoin.
+#
+# Variables (BACKUP_*, HEALTHCHECK_*) : les scripts les lisent eux-mêmes dans l'environnement du
+# processus, sinon dans le .env du dépôt (analyse ligne à ligne contrôlée, jamais `source .env`)
+# — inutile de les redéclarer ici. BACKUP_ENCRYPTION_PASSPHRASE doit être définie dans le vrai
+# .env du serveur (sinon la sauvegarde est refusée, voir .env.example).
+#
+# Le rappel d'échéance d'abonnement (I1, DEC-149) est déjà une tâche distincte et déjà en place
+# sur le serveur (/etc/cron.d/access-digital-rappels, guide §8) : il n'est pas dupliqué ici, et
+# son horaire (8 h, heure de Dakar = UTC) n'est pas modifié par ce fichier.
+
+SHELL=/bin/bash
+
+# Sauvegarde quotidienne (base + media/private_media, chiffrée — BACKUP_ENCRYPTION_PASSPHRASE
+# dans .env), à 3 h 15 du matin (faible trafic attendu).
+15 3 * * * root cd /opt/access-digital/visend-infrastructure && ./scripts/backup-db.sh >> /var/log/visend-backup.log 2>&1
+
+# Surveillance locale (B4) : /healthz + espace disque, toutes les 5 minutes. HEALTHCHECK_URL
+# (dans .env) doit viser l'URL PUBLIQUE réelle (https://accessdigitalgroupe.com/healthz) : viser
+# http://127.0.0.1/healthz derrière Caddy produirait une redirection HTTPS (308), prise à tort
+# pour une panne. La sonde externe gratuite (ex. UptimeRobot) reste à créer par le fondateur
+# (voir le guide d'exploitation) : cette ligne ne la remplace pas, elle alerte seulement depuis
+# le serveur lui-même (ne détecte pas une coupure réseau totale du serveur).
+*/5 * * * * root cd /opt/access-digital/visend-infrastructure && ./scripts/healthcheck.sh >> /var/log/visend-healthcheck.log 2>&1
