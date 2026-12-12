@@ -27,9 +27,11 @@ report() {
   fi
 }
 
-# Extrait le bloc "location <chemin> { ... }" qui s'applique le plus précisément à $1
-# (recherche d'un bloc location dont le chemin est un préfixe de $1, en préférant le plus long,
-# ce qui reproduit la sélection "longest prefix match" de Nginx pour les locations sans regex).
+# Extrait le bloc "location <chemin|regex> { ... }" qui s'applique à $1, en reproduisant la
+# sélection de Nginx : (1) correspondance exacte ("=") ; sinon (2) le préfixe sans regex le
+# plus long qui correspond, mémorisé ; (3) les locations regex ("~"), dans l'ordre du fichier —
+# la première qui correspond l'emporte sur le préfixe mémorisé (aucune location "^~" dans ce
+# fichier, donc ce cas n'est pas traité).
 block_for_path() {
   local path=$1
   python3 - "$CONF" "$path" <<'PY'
@@ -38,33 +40,45 @@ import re, sys
 conf_path, target = sys.argv[1], sys.argv[2]
 text = open(conf_path, encoding="utf-8").read()
 
-best_loc = None
-best_block = ""
-for m in re.finditer(r"location\s+(=\s+)?(\S+)\s*\{", text):
-    exact = bool(m.group(1))
-    loc = m.group(2)
-    if exact:
-        matched = (target == loc)
-    else:
-        matched = target.startswith(loc)
-    if not matched:
-        continue
-    if best_loc is not None and len(loc) <= len(best_loc):
-        continue
-    # Capture le contenu du bloc en comptant les accolades depuis l'ouverture trouvée.
-    start = m.end()
+
+def block_at(end_of_header):
     depth = 1
-    i = start
+    i = end_of_header
     while i < len(text) and depth > 0:
         if text[i] == "{":
             depth += 1
         elif text[i] == "}":
             depth -= 1
         i += 1
-    best_loc = loc
-    best_block = text[start:i - 1]
+    return text[end_of_header:i - 1]
 
-print(best_block)
+
+exact_block = None
+best_prefix_loc = None
+best_prefix_block = ""
+regex_matches = []  # [(order, block)], dans l'ordre du fichier
+
+for order, m in enumerate(re.finditer(r"location\s+(=\s+|~\s+)?(\S+)\s*\{", text)):
+    modifier = (m.group(1) or "").strip()
+    loc = m.group(2)
+    block = block_at(m.end())
+    if modifier == "=":
+        if target == loc:
+            exact_block = block
+    elif modifier == "~":
+        if re.match(loc, target):
+            regex_matches.append((order, block))
+    else:
+        if target.startswith(loc) and (best_prefix_loc is None or len(loc) > len(best_prefix_loc)):
+            best_prefix_loc = loc
+            best_prefix_block = block
+
+if exact_block is not None:
+    print(exact_block)
+elif regex_matches:
+    print(regex_matches[0][1])
+else:
+    print(best_prefix_block)
 PY
 }
 
@@ -102,6 +116,12 @@ check_has_limit_req B5-05 "/api/v1/auth/password/forgot"
 check_has_limit_req B5-06 "/api/v1/auth/phone/verify"
 # B5-07 : renvoi d'e-mail de confirmation toujours limité.
 check_has_limit_req B5-07 "/api/v1/auth/email/resend"
+
+# Relecture (DEC-158) : changement de compte de versement et ses sous-routes limités,
+# comme l'authentification (10 tentatives de mot de passe par minute, même zone auth_limit).
+check_has_limit_req B5-09 "/api/v1/seller/payout-account/change"
+check_has_limit_req B5-10 "/api/v1/seller/payout-account/change/resend"
+check_has_limit_req B5-11 "/api/v1/seller/payout-account/change/confirm"
 
 echo "---"
 echo "${pass_count} test(s) OK, ${fail_count} test(s) en échec."
