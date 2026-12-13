@@ -52,6 +52,8 @@ services:
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Access Digital Groupe <no-reply@visend.local>}
       # Adresse publique du site, pour les liens des e-mails et le retour du paiement.
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      # DEC-158 : lien « Contacter le support » des e-mails d'alerte (même numéro que l'écran).
+      SUPPORT_WHATSAPP_NUMBER: ${SUPPORT_WHATSAPP_NUMBER:-${VITE_SUPPORT_WHATSAPP:-}}
       DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-django-admin/}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
