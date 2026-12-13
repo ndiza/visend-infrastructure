@@ -30,3 +30,10 @@ SHELL=/bin/bash
 # (voir le guide d'exploitation) : cette ligne ne la remplace pas, elle alerte seulement depuis
 # le serveur lui-même (ne détecte pas une coupure réseau totale du serveur).
 */5 * * * * root cd /opt/access-digital/visend-infrastructure && ./scripts/healthcheck.sh >> /var/log/visend-healthcheck.log 2>&1
+
+# Relecture des paiements SasPay en attente (12/12/2026), toutes les 5 minutes. Filet de
+# sécurité indépendant des avis (webhooks) de SasPay, qui peuvent se perdre, et du retour du
+# navigateur, que SasPay ne fait pas après un échec : un paiement réussi est activé, un paiement
+# expiré ou annulé est clôturé. Sans effet si SasPay n'est pas le prestataire actif.
+# flock -n : si SasPay est lent, un passage encore en cours n'est jamais doublé par le suivant.
+*/5 * * * * root cd /opt/access-digital/visend-infrastructure && flock -n /run/access-digital-saspay.lock docker compose exec -T backend python manage.py reconcile_saspay_payments >> /var/log/access-digital-saspay.log 2>&1
