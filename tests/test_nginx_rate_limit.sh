@@ -123,6 +123,24 @@ check_has_limit_req B5-09 "/api/v1/seller/payout-account/change"
 check_has_limit_req B5-10 "/api/v1/seller/payout-account/change/resend"
 check_has_limit_req B5-11 "/api/v1/seller/payout-account/change/confirm"
 
+# Relecture (DEC-162, lot L4) : envoi de pièces jointes (jusqu'à 110 Mo) désormais limité,
+# côté vendeur comme côté admin/employé (même location), avec un plafond de connexions
+# simultanées par IP en plus du débit.
+check_has_limit_req B5-12 "/api/v1/seller/messages"
+check_has_limit_req B5-13 "/api/v1/admin/conversations/11111111-1111-1111-1111-111111111111/messages"
+
+check_has_limit_conn() {
+  local id=$1 path=$2
+  local block; block=$(block_for_path "$path")
+  local ok=1
+  if [[ -n "$block" ]] && grep -q "limit_conn " <<<"$block"; then
+    ok=0
+  fi
+  report "$id" "$ok" "${path} reste couvert par un limit_conn"
+}
+
+check_has_limit_conn B5-14 "/api/v1/seller/messages"
+
 echo "---"
 echo "${pass_count} test(s) OK, ${fail_count} test(s) en échec."
 [[ "$fail_count" -eq 0 ]]
