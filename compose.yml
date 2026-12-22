@@ -51,7 +51,7 @@ services:
       EMAIL_PORT: ${EMAIL_PORT:-587}
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
       EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
-      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Access Digital Groupe <no-reply@visend.local>}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Access Digital Groupe <no-reply@accessdigitalgroupe.com>}
       # Adresse publique du site, pour les liens des e-mails et le retour du paiement.
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       # DEC-158 : lien « Contacter le support » des e-mails d'alerte (même numéro que l'écran).
