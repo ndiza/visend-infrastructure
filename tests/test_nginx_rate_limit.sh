@@ -141,6 +141,20 @@ check_has_limit_conn() {
 
 check_has_limit_conn B5-14 "/api/v1/seller/messages"
 
+# P-04 : la limite de débit de la messagerie ne doit s'appliquer qu'à l'envoi (POST), pas à
+# la lecture (GET), via une clé de zone vide pour les autres méthodes (non comptée par nginx).
+check_upload_limit_only_on_post() {
+  local id=P-04-01
+  local ok=1
+  if grep -qE '^\s*map\s+\$request_method\s+\$upload_key\s*\{' "$CONF" \
+     && grep -qE '^\s*POST\s+\$binary_remote_addr;' "$CONF" \
+     && grep -qE 'limit_req_zone\s+\$upload_key\s+zone=upload_limit' "$CONF"; then
+    ok=0
+  fi
+  report "$id" "$ok" "la zone upload_limit n'est indexée que sur les requêtes POST (clé vide sinon)"
+}
+check_upload_limit_only_on_post
+
 echo "---"
 echo "${pass_count} test(s) OK, ${fail_count} test(s) en échec."
 [[ "$fail_count" -eq 0 ]]
